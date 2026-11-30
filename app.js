@@ -1,10 +1,15 @@
 /* Chesser UI: home, piece lessons, and play screens, in English and Arabic.
-   Everything is tap-driven and spoken aloud so a child who cannot read yet can still follow along. */
+   Everything is tap-driven and spoken aloud so a child who cannot read yet can still follow along.
+   Arabic text carries full vowel marks so text-to-speech voices pronounce it correctly. */
 (function () {
   'use strict';
   const E = window.Engine, R = E.R, C = E.C;
   const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
   const BOT_FACES = ['🐣', '🐱', '🦊'];
+  const STAGE_ICONS = ['👀', '⭐', '⭐', '⭐', '🏅']; // watch and follow, three star hunts, quiz
+  const QUIZ_LEN = 5, QUIZ_PASS = 4;
+
+  /* Star hunts: free practice with one piece. */
   const LESSONS = [
     { t: 'r', levels: [
       { at: 'a1', stars: ['a5', 'e5'] },
@@ -32,34 +37,69 @@
       { at: 'd2', foes: ['e3', 'f4', 'g5'], trees: ['e4', 'f5'], stars: ['g8'] }] },
   ];
 
+  /* Watch and follow: the owl shows each kind of move, then the child repeats them one at a time. */
+  const INTRO = {
+    r: { at: 'd4', demo: ['d8', 'd1', 'h1', 'a1'], guide: ['a5', 'e5', 'e2', 'b2'] },
+    b: { at: 'c1', demo: ['h6', 'f8', 'a3', 'c1'], guide: ['e3', 'c5', 'a3', 'b2'] },
+    q: { at: 'd1', demo: ['d5', 'h5', 'e8', 'a4'], guide: ['a1', 'd4', 'd8', 'h8', 'e5'] },
+    k: { at: 'e4', demo: ['e5', 'f5', 'f4', 'e3'], guide: ['e4', 'd5', 'c5', 'c4'] },
+    n: { at: 'd4', demo: ['e6', 'g5', 'e4', 'c3'], guide: ['d5', 'f4', 'e2', 'c3'] },
+    p: { at: 'e2', foes: ['d5', 'e8'], demo: ['e4:pawnTwo', 'd5:pawnCap', 'd6:pawnOne'], guide: ['d7', 'e8:pawnCapYou'] },
+  };
+
   /* ---------- words, in both languages ---------- */
+  const AR = { k: 'المَلِك', q: 'الوَزِير', r: 'القَلْعَة', b: 'الفِيل', n: 'الحِصَان', p: 'الجُنْدِيّ' };
   const STRINGS = {
     en: {
-      voice: 'en-US',
+      voice: 'en-US', rate: 0.9, pitch: 1.15,
       piece: { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' },
       Piece: { k: 'King', q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight', p: 'Pawn' },
       side: { w: 'White', b: 'Black' },
       bots: [{ name: 'Chick', about: 'Just learning' }, { name: 'Cat', about: 'Likes to catch pieces' }, { name: 'Fox', about: 'Thinks ahead' }],
-      tips: {
-        r: ['The rook rolls in straight lines. Up, down, and sideways! Catch the stars.', 'The rook cannot go through trees. Go around!', 'Land on a black pawn to capture it!'],
-        b: ['The bishop slides on slanted lines, corner to corner. Catch the stars!', 'Zig and zag! The bishop always stays on the same colour.', 'Capture all the black pawns with your bishop!'],
-        q: ['The queen is the strongest piece. She moves straight and slanted, as far as she likes!', 'The queen can cross the whole board in one move!', 'Capture the pawns and catch the star!'],
-        k: ['The king is the most important piece. He takes one small step, any way he likes.', 'One step at a time. Catch all the stars!', 'The king can capture too. Step onto the pawns!'],
-        n: ['The knight is a horse. It hops in an L shape: two squares, then one to the side.', 'The knight can jump over trees! No other piece can do that.', 'Hop onto the black pawns to capture them!'],
-        p: ['Pawns walk forward, one step. On their first move they can take two steps. Reach the top!', 'Pawns capture slanted, one step forward to the side. Catch the black pawns!', 'A pawn cannot walk through a tree. Capture slanted to get past!'],
+      intro: {
+        r: 'This is the rook. Watch how it moves!',
+        b: 'This is the bishop. Watch how it moves!',
+        q: 'This is the queen, the strongest piece. Watch how she moves!',
+        k: 'This is the king, the most important piece. Watch how he moves!',
+        n: 'This is the knight. It hops: two squares, then one to the side. Watch!',
+        p: 'This is the pawn. Watch how it moves!',
       },
+      dir: { up: 'up', down: 'down', side: 'sideways', diag: 'on a slanted line' },
+      demo: (t, d) => 'The ' + STRINGS.en.piece[t] + ' goes ' + d + '.',
+      demoHop: 'Hop! Two squares, then one to the side.',
+      guide: (t, d) => 'Now you! Move the ' + STRINGS.en.piece[t] + ' ' + d + ' to the star.',
+      guideHop: 'Now you! Hop to the star.',
+      guideWrong: 'Not there. Try again!',
+      pawnTwo: 'On its first move, the pawn may take two steps.',
+      pawnCap: 'The pawn captures on a slanted line.',
+      pawnOne: 'After that, the pawn takes one step forward.',
+      pawnCapYou: 'Now capture the black pawn. Remember: slanted!',
+      tips: {
+        r: ['The rook rolls in straight lines. Catch the stars!', 'The rook cannot go through trees. Go around!', 'Land on a black pawn to capture it!'],
+        b: ['The bishop slides on slanted lines. Catch the stars!', 'Zig and zag! The bishop always stays on the same colour.', 'Capture all the black pawns with your bishop!'],
+        q: ['The queen moves straight and slanted, as far as she likes. Catch the stars!', 'The queen can cross the whole board in one move!', 'Capture the pawns and catch the star!'],
+        k: ['The king takes one small step, any way he likes. Catch the stars!', 'One step at a time. Catch all the stars!', 'The king can capture too. Step onto the pawns!'],
+        n: ['The knight hops: two squares, then one to the side. Catch the stars!', 'The knight can jump over trees! No other piece can do that.', 'Hop onto the black pawns to capture them!'],
+        p: ['Pawns walk forward. Reach the top!', 'Pawns capture slanted. Catch the black pawns!', 'A pawn cannot walk through a tree. Capture slanted to get past!'],
+      },
+      quizAsk: (t) => 'Which star can the ' + STRINGS.en.piece[t] + ' reach in one move? Tap it!',
+      quizNext: 'And now? Which star?',
+      quizYes: 'Yes! That is right!',
+      quizNo: 'Not that one. Look again!',
+      quizPass: (t) => 'Amazing! You really know the ' + STRINGS.en.piece[t] + '! Here is your medal.',
+      quizRetry: 'Good try! Let us practise a little more.',
+      practise: 'Practise',
       hi: 'Hi! I am Hoot. Let us learn chess together!',
       back: 'Welcome back! What shall we do today?',
-      learn: 'Learn the pieces', starsOf: (n) => n + ' of 18 stars',
+      learn: 'Learn the pieces', starsOf: (n) => n + ' of 30 stars',
       play: 'Play a game', playSub: 'With a robot or together',
-      note: 'For grown-ups: tap the owl to hear a message again. Green dots are safe moves, orange dots mean the piece could be captured there.',
+      note: 'For grown-ups: tap the owl to hear a message again. Each piece has five steps: watch and follow, three star hunts, then a quiz with no helper dots.',
       noVoice: 'This device has no English voice installed, so the owl cannot talk. Add one in the device\'s text-to-speech settings.',
       pick: 'Pick a piece to meet!',
       again: 'Again', next: 'Next', more: 'More pieces', startOver: 'Start over',
       stuck: 'Oops, stuck! Let us try again.',
       queenUp: 'Wow! Your pawn reached the top and became a queen!',
       earned: 'You did it! You earned a star!',
-      knows: (p) => 'You know how the ' + p + ' moves!',
       who: 'Who do you want to play with?',
       playWith: 'Play with', which: 'Which game',
       together: 'Together', togetherSub: 'Two players, one screen',
@@ -90,64 +130,89 @@
       help: 'Help me', takeBack: 'Take back', newGame: 'New',
       youAnd: (n) => 'You and ' + n, playTogether: 'Play together',
       soundOff: 'Turn sound off', soundOn: 'Turn sound on', goBack: 'Go back', sayAgain: 'Say it again',
+      stepNames: ['Watch and follow', 'Star hunt 1', 'Star hunt 2', 'Star hunt 3', 'Quiz'],
       switchTo: 'ع', switchLabel: 'العربية',
     },
     ar: {
-      voice: 'ar-SA',
-      piece: { k: 'الملك', q: 'الوزير', r: 'القلعة', b: 'الفيل', n: 'الحصان', p: 'الجندي' },
-      Piece: { k: 'الملك', q: 'الوزير', r: 'القلعة', b: 'الفيل', n: 'الحصان', p: 'الجندي' },
-      side: { w: 'الأبيض', b: 'الأسود' },
-      bots: [{ name: 'الكتكوت', about: 'يتعلم الآن' }, { name: 'القط', about: 'يحب أخذ القطع' }, { name: 'الثعلب', about: 'يفكر قبل أن يلعب' }],
-      tips: {
-        r: ['القلعة تمشي في خطوط مستقيمة: إلى الأعلى والأسفل واليمين واليسار. اجمع النجوم!', 'القلعة لا تستطيع المرور من خلال الأشجار. دُر حولها!', 'قف على الجندي الأسود لتأخذه!'],
-        b: ['الفيل يمشي في خطوط مائلة، من زاوية إلى زاوية. اجمع النجوم!', 'يمين ثم يسار! الفيل يبقى دائماً على نفس اللون.', 'خذ كل الجنود السوداء بالفيل!'],
-        q: ['الوزير أقوى قطعة. يمشي مستقيماً ومائلاً، وإلى أي مسافة يريد!', 'الوزير يستطيع عبور الرقعة كلها في حركة واحدة!', 'خذ الجنود واجمع النجمة!'],
-        k: ['الملك أهم قطعة. يمشي خطوة واحدة صغيرة في أي اتجاه.', 'خطوة خطوة. اجمع كل النجوم!', 'الملك يستطيع أن يأخذ أيضاً. قف على الجنود!'],
-        n: ['الحصان يقفز على شكل حرف L: مربعين ثم مربعاً إلى الجانب.', 'الحصان يستطيع القفز فوق الأشجار! لا توجد قطعة أخرى تفعل ذلك.', 'اقفز على الجنود السوداء لتأخذها!'],
-        p: ['الجندي يمشي إلى الأمام خطوة واحدة. في أول حركة له يستطيع أن يمشي خطوتين. اوصل إلى الأعلى!', 'الجندي يأخذ بشكل مائل، خطوة إلى الأمام نحو الجانب. خذ الجنود السوداء!', 'الجندي لا يستطيع المرور من خلال الشجرة. خذ بشكل مائل لتتجاوزها!'],
+      voice: 'ar-SA', rate: 0.85, pitch: 1,
+      piece: AR, Piece: AR,
+      side: { w: 'الأَبْيَض', b: 'الأَسْوَد' },
+      bots: [{ name: 'الكَتْكُوت', about: 'يَتَعَلَّمُ الآن' }, { name: 'القِطّ', about: 'يُحِبُّ أَخْذَ القِطَع' }, { name: 'الثَّعْلَب', about: 'يُفَكِّرُ قَبْلَ أَنْ يَلْعَب' }],
+      intro: {
+        r: 'هَذِهِ القَلْعَة. اُنْظُرْ كَيْفَ تَتَحَرَّك!',
+        b: 'هَذَا الفِيل. اُنْظُرْ كَيْفَ يَتَحَرَّك!',
+        q: 'هَذَا الوَزِير، أَقْوَى قِطْعَة. اُنْظُرْ كَيْفَ يَتَحَرَّك!',
+        k: 'هَذَا المَلِك، أَهَمُّ قِطْعَة. اُنْظُرْ كَيْفَ يَتَحَرَّك!',
+        n: 'هَذَا الحِصَان. يَقْفِزُ خُطْوَتَيْنِ، ثُمَّ خُطْوَةً إِلَى الجَانِب. اُنْظُرْ!',
+        p: 'هَذَا الجُنْدِيّ. اُنْظُرْ كَيْفَ يَتَحَرَّك!',
       },
-      hi: 'مرحباً! أنا بومة. هيا نتعلم الشطرنج معاً!',
-      back: 'أهلاً بعودتك! ماذا نفعل اليوم؟',
-      learn: 'تعلّم القطع', starsOf: (n) => n + ' من 18 نجمة',
+      dir: { up: 'إِلَى الأَعْلَى', down: 'إِلَى الأَسْفَل', side: 'إِلَى الجَانِب', diag: 'بِشَكْلٍ مَائِل' },
+      demo: (t, d) => AR[t] + (t === 'r' ? ' تَمْشِي ' : ' يَمْشِي ') + d + '.',
+      demoHop: 'قَفْزَة! خُطْوَتَانِ، ثُمَّ خُطْوَةٌ إِلَى الجَانِب.',
+      guide: (t, d) => 'دَوْرُكَ الآن! حَرِّكِ ' + AR[t] + ' ' + d + ' نَحْوَ النَّجْمَة.',
+      guideHop: 'دَوْرُكَ الآن! اِقْفِزْ إِلَى النَّجْمَة.',
+      guideWrong: 'لَيْسَ هُنَا. حَاوِلْ مَرَّةً أُخْرَى!',
+      pawnTwo: 'فِي أَوَّلِ حَرَكَة، يَسْتَطِيعُ الجُنْدِيُّ أَنْ يَمْشِيَ خُطْوَتَيْن.',
+      pawnCap: 'الجُنْدِيُّ يَأْخُذُ بِشَكْلٍ مَائِل.',
+      pawnOne: 'بَعْدَ ذَلِك، يَمْشِي الجُنْدِيُّ خُطْوَةً وَاحِدَةً إِلَى الأَمَام.',
+      pawnCapYou: 'الآن خُذِ الجُنْدِيَّ الأَسْوَد. تَذَكَّرْ: بِشَكْلٍ مَائِل!',
+      tips: {
+        r: ['القَلْعَةُ تَمْشِي فِي خُطُوطٍ مُسْتَقِيمَة. اِجْمَعِ النُّجُوم!', 'القَلْعَةُ لَا تَسْتَطِيعُ المُرُورَ مِنْ خِلَالِ الأَشْجَار. دُرْ حَوْلَهَا!', 'قِفْ عَلَى الجُنْدِيِّ الأَسْوَدِ لِتَأْخُذَه!'],
+        b: ['الفِيلُ يَمْشِي فِي خُطُوطٍ مَائِلَة. اِجْمَعِ النُّجُوم!', 'يَمِينًا ثُمَّ يَسَارًا! الفِيلُ يَبْقَى دَائِمًا عَلَى نَفْسِ اللَّوْن.', 'خُذْ كُلَّ الجُنُودِ السَّوْدَاءِ بِالفِيل!'],
+        q: ['الوَزِيرُ يَمْشِي مُسْتَقِيمًا وَمَائِلًا، إِلَى أَيِّ مَسَافَةٍ يُرِيد. اِجْمَعِ النُّجُوم!', 'الوَزِيرُ يَسْتَطِيعُ عُبُورَ الرُّقْعَةِ كُلِّهَا فِي حَرَكَةٍ وَاحِدَة!', 'خُذِ الجُنُودَ وَاجْمَعِ النَّجْمَة!'],
+        k: ['المَلِكُ يَمْشِي خُطْوَةً وَاحِدَةً فِي أَيِّ اتِّجَاه. اِجْمَعِ النُّجُوم!', 'خُطْوَةً خُطْوَة. اِجْمَعْ كُلَّ النُّجُوم!', 'المَلِكُ يَسْتَطِيعُ أَنْ يَأْخُذَ أَيْضًا. قِفْ عَلَى الجُنُود!'],
+        n: ['الحِصَانُ يَقْفِز: خُطْوَتَانِ، ثُمَّ خُطْوَةٌ إِلَى الجَانِب. اِجْمَعِ النُّجُوم!', 'الحِصَانُ يَسْتَطِيعُ القَفْزَ فَوْقَ الأَشْجَار! لَا تُوجَدُ قِطْعَةٌ أُخْرَى تَفْعَلُ ذَلِك.', 'اِقْفِزْ عَلَى الجُنُودِ السَّوْدَاءِ لِتَأْخُذَهَا!'],
+        p: ['الجُنْدِيُّ يَمْشِي إِلَى الأَمَام. اِذْهَبْ إِلَى الأَعْلَى!', 'الجُنْدِيُّ يَأْخُذُ بِشَكْلٍ مَائِل. خُذِ الجُنُودَ السَّوْدَاء!', 'الجُنْدِيُّ لَا يَسْتَطِيعُ المُرُورَ مِنْ خِلَالِ الشَّجَرَة. خُذْ بِشَكْلٍ مَائِلٍ لِتَتَجَاوَزَهَا!'],
+      },
+      quizAsk: (t) => 'أَيُّ نَجْمَةٍ ' + (t === 'r' ? 'تَسْتَطِيعُ ' : 'يَسْتَطِيعُ ') + AR[t] + ' الوُصُولَ إِلَيْهَا فِي حَرَكَةٍ وَاحِدَة؟ اِضْغَطْ عَلَيْهَا!',
+      quizNext: 'وَالآن؟ أَيُّ نَجْمَة؟',
+      quizYes: 'نَعَم! صَحِيح!',
+      quizNo: 'لَيْسَتْ هَذِه. اُنْظُرْ مَرَّةً أُخْرَى!',
+      quizPass: (t) => 'مُمْتَاز! أَنْتَ تَعْرِفُ حَرَكَةَ ' + AR[t] + ' جَيِّدًا! هَذِهِ مِيدَالِيَّتُك.',
+      quizRetry: 'مُحَاوَلَةٌ جَيِّدَة! هَيَّا نَتَدَرَّبُ قَلِيلًا.',
+      practise: 'تدرّب',
+      hi: 'مَرْحَبًا! أَنَا بُومَة. هَيَّا نَتَعَلَّمُ الشَّطْرَنْجَ مَعًا!',
+      back: 'أَهْلًا بِعَوْدَتِك! مَاذَا نَفْعَلُ اليَوْم؟',
+      learn: 'تعلّم القطع', starsOf: (n) => n + ' من 30 نجمة',
       play: 'العب مباراة', playSub: 'مع روبوت أو مع صديق',
-      note: 'للكبار: اضغط على البومة لسماع الرسالة مرة أخرى. النقاط الخضراء حركات آمنة، والنقاط البرتقالية تعني أن القطعة قد تؤخذ هناك.',
+      note: 'للكبار: اضغط على البومة لسماع الرسالة مرة أخرى. لكل قطعة خمس خطوات: شاهد وقلّد، ثم ثلاث جولات لجمع النجوم، ثم اختبار بلا نقاط مساعدة.',
       noVoice: 'لا يوجد صوت عربي على هذا الجهاز، لذلك لن تتكلم البومة. أضف صوتاً عربياً من إعدادات تحويل النص إلى كلام في الجهاز.',
-      pick: 'اختر قطعة لتتعرف عليها!',
+      pick: 'اِخْتَرْ قِطْعَةً لِتَتَعَرَّفَ عَلَيْهَا!',
       again: 'مرة أخرى', next: 'التالي', more: 'قطع أخرى', startOver: 'من البداية',
-      stuck: 'أوه، علقنا! هيا نحاول مرة أخرى.',
-      queenUp: 'رائع! وصل الجندي إلى الأعلى وصار وزيراً!',
-      earned: 'أحسنت! ربحت نجمة!',
-      knows: (p) => 'أحسنت! أنت الآن تعرف حركة ' + p + '!',
-      who: 'مع من تريد أن تلعب؟',
+      stuck: 'أُوه، عَلِقْنَا! هَيَّا نُحَاوِلُ مَرَّةً أُخْرَى.',
+      queenUp: 'رَائِع! وَصَلَ الجُنْدِيُّ إِلَى الأَعْلَى وَصَارَ وَزِيرًا!',
+      earned: 'أَحْسَنْت! رَبِحْتَ نَجْمَة!',
+      who: 'مَعَ مَنْ تُرِيدُ أَنْ تَلْعَب؟',
       playWith: 'العب مع', which: 'أي لعبة',
-      together: 'معاً', togetherSub: 'لاعبان على شاشة واحدة',
-      pawns: 'معركة الجنود', pawnsSub: 'جنود وملوك فقط',
-      full: 'اللعبة الكبيرة', fullSub: 'كل القطع',
+      together: 'مَعًا', togetherSub: 'لَاعِبَانِ عَلَى شَاشَةٍ وَاحِدَة',
+      pawns: 'مَعْرَكَةُ الجُنُود', pawnsSub: 'جُنُودٌ وَمُلُوكٌ فَقَط',
+      full: 'اللُّعْبَةُ الكَبِيرَة', fullSub: 'كُلُّ القِطَع',
       start: 'ابدأ',
-      youWhite: 'أنت تلعب بالأبيض. اضغط على قطعة لترى أين تستطيع أن تذهب!',
-      whiteFirst: 'الأبيض يبدأ. اضغط على قطعة لترى أين تستطيع أن تذهب!',
-      kingInCheck: 'كش ملك! ابحث عن حركة تحمي الملك.',
-      cantMove: 'هذه القطعة لا تستطيع الحركة الآن. جرّب قطعة أخرى!',
-      thinking: (n) => n + ' يفكر…',
-      promo: 'رائع! الجندي صار وزيراً!',
-      checkGive: 'كش ملك! أنت تهاجم الملك!',
-      took: (p) => 'رائع! أخذتَ ' + p + '!',
-      checkGet: 'كش ملك! ملكك في خطر. احمِه!',
-      botTook: (n, p) => n + ' أخذ ' + p + '. دورك الآن!',
-      yourTurn: 'دورك!',
-      check: 'كش ملك! ',
-      took2p: (s, p) => s + ' أخذ ' + p + '. ',
-      turn2p: (s) => 'دور ' + s + '.',
-      tie: 'تعادل! لا أحد يفوز هذه المرة.',
-      mate2p: (s) => 'كش مات! ' + s + ' فاز!',
-      youWin: 'كش مات! أنت الفائز!',
-      botWin: (n) => 'كش مات. ' + n + ' فاز هذه المرة. مباراة جميلة!',
+      youWhite: 'أَنْتَ تَلْعَبُ بِالأَبْيَض. اِضْغَطْ عَلَى قِطْعَةٍ لِتَرَى أَيْنَ تَسْتَطِيعُ أَنْ تَذْهَب!',
+      whiteFirst: 'الأَبْيَضُ يَبْدَأ. اِضْغَطْ عَلَى قِطْعَةٍ لِتَرَى أَيْنَ تَسْتَطِيعُ أَنْ تَذْهَب!',
+      kingInCheck: 'كِشْ مَلِك! اِبْحَثْ عَنْ حَرَكَةٍ تَحْمِي المَلِك.',
+      cantMove: 'هَذِهِ القِطْعَةُ لَا تَسْتَطِيعُ الحَرَكَةَ الآن. جَرِّبْ قِطْعَةً أُخْرَى!',
+      thinking: (n) => n + ' يُفَكِّر…',
+      promo: 'رَائِع! الجُنْدِيُّ صَارَ وَزِيرًا!',
+      checkGive: 'كِشْ مَلِك! أَنْتَ تُهَاجِمُ المَلِك!',
+      took: (p) => 'رَائِع! أَخَذْتَ ' + p + '!',
+      checkGet: 'كِشْ مَلِك! مَلِكُكَ فِي خَطَر. اِحْمِهِ!',
+      botTook: (n, p) => n + ' أَخَذَ ' + p + '. دَوْرُكَ الآن!',
+      yourTurn: 'دَوْرُك!',
+      check: 'كِشْ مَلِك! ',
+      took2p: (s, p) => s + ' أَخَذَ ' + p + '. ',
+      turn2p: (s) => 'دَوْرُ ' + s + '.',
+      tie: 'تَعَادُل! لَا أَحَدَ يَفُوزُ هَذِهِ المَرَّة.',
+      mate2p: (s) => 'كِشْ مَات! ' + s + ' فَاز!',
+      youWin: 'كِشْ مَات! أَنْتَ الفَائِز!',
+      botWin: (n) => 'كِشْ مَات. ' + n + ' فَازَ هَذِهِ المَرَّة. مُبَارَاةٌ جَمِيلَة!',
       playAgain: 'العب مرة أخرى', home: 'البداية',
-      hint: (p) => 'جرّب أن تحرّك ' + p + ' إلى هنا!',
-      tryOther: 'حسناً، جرّب حركة أخرى!',
+      hint: (p) => 'جَرِّبْ أَنْ تُحَرِّكَ ' + p + ' إِلَى هُنَا!',
+      tryOther: 'حَسَنًا، جَرِّبْ حَرَكَةً أُخْرَى!',
       help: 'ساعدني', takeBack: 'تراجع', newGame: 'جديد',
       youAnd: (n) => 'أنت و' + n, playTogether: 'نلعب معاً',
       soundOff: 'أوقف الصوت', soundOn: 'شغّل الصوت', goBack: 'رجوع', sayAgain: 'أعد الكلام',
+      stepNames: ['شاهد وقلّد', 'جمع النجوم 1', 'جمع النجوم 2', 'جمع النجوم 3', 'اختبار'],
       switchTo: 'En', switchLabel: 'English',
     },
   };
@@ -169,8 +234,11 @@
     get(k, d) { try { const v = localStorage.getItem('chesser.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('chesser.' + k, JSON.stringify(v)); } catch (e) { /* storage is optional */ } },
   };
+  const rand = (n) => Math.floor(Math.random() * n);
+  const pick = (list) => list[rand(list.length)];
+  const bits = (n) => { let c = 0; for (; n; n >>= 1) c += n & 1; return c; };
   let soundOn = store.get('sound', true);
-  let progress = store.get('progress', {});
+  let progress = store.get('steps', {}); // per piece: bitmask of finished steps
   let lang = store.get('lang', /^ar/i.test(navigator.language || '') ? 'ar' : 'en');
   if (!STRINGS[lang]) lang = 'en';
   let S = STRINGS[lang];
@@ -205,21 +273,41 @@
     win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.32, i * 0.14, 'triangle')),
   };
 
-  /* Speech: use a voice that matches the chosen language when the device has one. */
+  /* Speech: pick the best voice the device has for the chosen language. */
   function voices() { try { return window.speechSynthesis.getVoices() || []; } catch (e) { return []; } }
-  const voiceFor = () => voices().find((v) => (v.lang || '').toLowerCase().replace('_', '-').startsWith(lang));
-  function speak(text) {
+  function voiceFor() {
+    let best = null, top = -1;
+    for (const v of voices()) {
+      const code = (v.lang || '').toLowerCase().replace('_', '-');
+      if (!code.startsWith(lang)) continue;
+      let score = /enhanced|premium|natural|neural|online|google|siri/i.test(v.name || '') ? 2 : 0;
+      if (code === S.voice.toLowerCase()) score += 1;
+      if (score > top) { top = score; best = v; }
+    }
+    return best;
+  }
+  /* onend (optional) runs once when the sentence has been heard, or after a fitting pause when it cannot be spoken. */
+  function speak(text, onend) {
+    const len = (text || '').replace(/[ً-ْ]/g, '').length;
+    const began = Date.now(), least = 600 + len * 35;
+    let fired = false;
+    const fire = () => {
+      if (fired || !onend) return;
+      fired = true;
+      setTimeout(onend, Math.max(0, least - (Date.now() - began)));
+    };
     try {
       const s = window.speechSynthesis;
-      if (!s) return;
-      s.cancel();
-      if (!soundOn || !text) return;
+      if (s) s.cancel();
+      if (!s || !soundOn || !text || (voices().length && !voiceFor())) { setTimeout(fire, 900 + len * 60); return; }
       const u = new SpeechSynthesisUtterance(text), v = voiceFor();
       u.lang = S.voice;
       if (v) u.voice = v;
-      u.rate = 0.9; u.pitch = 1.15;
+      u.rate = S.rate; u.pitch = S.pitch;
+      u.onend = fire; u.onerror = fire;
       s.speak(u);
-    } catch (e) { /* no speech available */ }
+      setTimeout(fire, 2500 + len * 130);
+    } catch (e) { setTimeout(fire, 900 + len * 60); }
   }
 
   function confetti() {
@@ -261,7 +349,7 @@
     const t = h('p', { class: 'say', 'aria-live': 'polite' });
     const el = h('button', { class: 'bubble', type: 'button', 'aria-label': S.sayAgain, onclick: () => speak(t.textContent) },
       h('span', { class: 'owl', 'aria-hidden': 'true', text: '🦉' }), t);
-    return { el: el, say(text, voice) { t.textContent = text; if (voice !== false) speak(text); } };
+    return { el: el, say(text, voice, onend) { t.textContent = text; if (voice !== false) speak(text, onend); } };
   }
 
   function Board(onTap) {
@@ -323,7 +411,7 @@
 
   /* ---------- home ---------- */
   function home() {
-    const stars = LESSONS.reduce((n, L) => n + (progress[L.t] || 0), 0);
+    const stars = LESSONS.reduce((n, L) => n + bits(progress[L.t] || 0), 0);
     const bubble = Bubble();
     bubble.say(stars ? S.back : S.hi);
     const warn = h('p', { class: 'note warn', text: S.noVoice, hidden: '' });
@@ -358,10 +446,14 @@
         bubble.el,
         h('div', { class: 'cards' }, LESSONS.map((L, i) => {
           const got = progress[L.t] || 0;
-          return h('button', { class: 'pcard', type: 'button', onclick: () => show(() => lesson(i, Math.min(got, 2))) },
+          let next = 0;
+          while (next < 4 && got & (1 << next)) next++;
+          if (got === 31) next = 0;
+          const marks = [0, 1, 2, 3].map((k) => (got & (1 << k) ? '★' : '☆')).join('') + (got & 16 ? '🏅' : '');
+          return h('button', { class: 'pcard', type: 'button', onclick: () => show(() => lesson(i, next)) },
             h('div', { class: 'piece w' }, h('span', { text: GLYPH[L.t] + '︎' })),
             h('strong', { text: S.Piece[L.t] }),
-            h('span', { class: 'stars', dir: 'ltr', 'aria-label': got + ' / 3', text: '★'.repeat(got) + '☆'.repeat(3 - got) }));
+            h('span', { class: 'stars', dir: 'ltr', 'aria-label': bits(got) + ' / 5', text: marks }));
         }))),
     ];
   }
@@ -374,80 +466,202 @@
     out.push(b);
     return out;
   }
+  function dirOf(a, b) {
+    const dr = R(b) - R(a), dc = C(b) - C(a);
+    if (!dc) return dr < 0 ? 'up' : 'down';
+    if (!dr) return 'side';
+    return Math.abs(dr) === Math.abs(dc) ? 'diag' : 'hop';
+  }
+  const cheb = (a, b) => Math.max(Math.abs(R(a) - R(b)), Math.abs(C(a) - C(b)));
 
-  function lesson(li, lv) {
-    const my = gen, L = LESSONS[li], D = L.levels[lv], tip = S.tips[L.t][lv];
-    const bubble = Bubble(), board = Board(tap);
-    let b, hero, stars, foes, moves, done;
+  /* One piece, five steps: 0 watch and follow, 1-3 star hunts, 4 quiz. */
+  function lesson(li, stage) {
+    const my = gen, L = LESSONS[li], t = L.t;
+    const bubble = Bubble();
+    let handler = () => {}, run = 0;
+    const board = Board((s) => handler(s));
+    const status = h('span', { class: 'quizmarks', dir: 'ltr' });
+    const restart = stage === 0 ? intro : stage === 4 ? quiz : hunt;
 
-    function setup() {
-      done = false;
-      b = Array(64).fill(null);
-      hero = E.sq(D.at); b[hero] = 'w' + L.t;
-      stars = new Set((D.stars || []).map(E.sq));
-      foes = new Set((D.foes || []).map(E.sq));
-      (D.trees || []).forEach((n) => { b[E.sq(n)] = 'wx'; });
-      foes.forEach((s) => { b[s] = 'bp'; });
-      board.unfinish(); board.set(b); draw();
-    }
-    function draw() {
-      board.clear('sel', 'dot', 'cap');
-      for (let s = 0; s < 64; s++) board.deco(s, stars.has(s) ? '⭐' : b[s] === 'wx' ? '🌳' : '');
-      board.mark(hero, 'sel');
-      moves = E.pieceMoves(b, hero, -1);
-      moves.forEach((m) => board.mark(m.to, m.cap ? 'cap' : 'dot'));
-    }
-    function tap(s) {
-      if (done) return;
-      if (s === hero) { bubble.say(tip); return; }
-      if (!moves.some((m) => m.to === s)) { sfx.oops(); board.wiggle(hero); return; }
-      let got = false;
-      if (L.t !== 'n') between(hero, s).forEach((q) => { if (stars.delete(q)) got = true; });
-      else if (stars.delete(s)) got = true;
-      const captured = foes.delete(s);
-      b[s] = b[hero]; b[hero] = null; board.move(hero, s); hero = s;
-      if (b[s] === 'wp' && R(s) === 0) {
-        b[s] = 'wq'; board.morph(s, 'wq');
-        bubble.say(S.queenUp);
-      }
-      if (got) sfx.star(); else if (captured) sfx.cap(); else sfx.move();
-      if (!stars.size && !foes.size) return win();
-      draw();
-      if (!moves.length) {
-        done = true;
-        bubble.say(S.stuck);
-        setTimeout(() => { if (my === gen) { setup(); bubble.say(tip, false); } }, 1800);
-      }
-    }
-    function win() {
-      done = true;
-      board.clear('sel', 'dot', 'cap');
-      for (let s = 0; s < 64; s++) if (b[s] !== 'wx') board.deco(s, '');
-      progress[L.t] = Math.max(progress[L.t] || 0, lv + 1);
-      store.set('progress', progress);
+    function complete(text, face) {
+      handler = () => {};
+      progress[t] = (progress[t] || 0) | (1 << stage);
+      store.set('steps', progress);
       sfx.win(); confetti();
-      const last = lv === L.levels.length - 1;
-      const text = last ? S.knows(S.piece[L.t]) : S.earned;
       bubble.say(text);
+      const r = run;
       setTimeout(() => {
-        if (my !== gen) return;
-        board.finish('🌟', text, [
-          Btn(S.again, setup, 'soft'),
-          last ? Btn(S.more, () => show(learnMenu)) : Btn(S.next + ' ' + fwd(), () => show(() => lesson(li, lv + 1))),
+        if (my !== gen || r !== run) return;
+        board.finish(face || '🌟', text, [
+          Btn(S.again, restart, 'soft'),
+          stage < 4 ? Btn(S.next + ' ' + fwd(), () => show(() => lesson(li, stage + 1))) : Btn(S.more, () => show(learnMenu)),
         ]);
       }, 900);
     }
 
-    setup();
-    bubble.say(tip);
+    /* Step 0: the owl demonstrates each kind of move, then asks for them one at a time. */
+    function intro() {
+      const r = ++run, ok = () => my === gen && r === run, I = INTRO[t];
+      const b = Array(64).fill(null);
+      let hero = E.sq(I.at), target = -1, promoted = false;
+      b[hero] = 'w' + t;
+      (I.foes || []).forEach((n) => { b[E.sq(n)] = 'bp'; });
+      handler = () => {};
+      board.unfinish(); board.set(b);
+      function draw() {
+        board.clear('sel', 'dot', 'cap');
+        for (let s = 0; s < 64; s++) board.deco(s, s === target && !b[s] ? '⭐' : '');
+        board.mark(hero, 'sel');
+        E.pieceMoves(b, hero, -1).forEach((m) => board.mark(m.to, m.cap ? 'cap' : 'dot'));
+      }
+      function go(to) {
+        const cap = !!b[to];
+        b[to] = b[hero]; b[hero] = null; board.move(hero, to); hero = to;
+        if (b[to] === 'wp' && R(to) === 0) { b[to] = 'wq'; board.morph(to, 'wq'); promoted = true; }
+        if (cap) sfx.cap(); else sfx.move();
+      }
+      function line(step, kind) {
+        const [name, key] = step.split(':'), to = E.sq(name);
+        if (key) return [to, S[key]];
+        const d = dirOf(hero, to);
+        return [to, d === 'hop' ? S[kind + 'Hop'] : S[kind](t, S.dir[d])];
+      }
+      function demo(i) {
+        if (!ok()) return;
+        if (i >= I.demo.length) return guide(0);
+        const [to, text] = line(I.demo[i], 'demo');
+        setTimeout(() => { if (ok()) { go(to); draw(); } }, 500);
+        bubble.say(text, true, () => setTimeout(() => demo(i + 1), 500));
+      }
+      function guide(i) {
+        if (!ok()) return;
+        if (i >= I.guide.length) return complete(promoted ? S.queenUp : S.earned);
+        const [to, text] = line(I.guide[i], 'guide');
+        target = to; draw();
+        bubble.say(text);
+        handler = (s) => {
+          if (s === hero) { bubble.say(text); return; }
+          if (s !== target) { sfx.oops(); board.wiggle(hero); bubble.say(S.guideWrong + ' ' + text); return; }
+          handler = () => {};
+          go(s); sfx.star(); target = -1; draw();
+          setTimeout(() => guide(i + 1), 800);
+        };
+      }
+      draw();
+      bubble.say(S.intro[t], true, () => setTimeout(() => demo(0), 300));
+    }
+
+    /* Steps 1-3: free practice, catching stars and capturing pawns. */
+    function hunt() {
+      const r = ++run, ok = () => my === gen && r === run, D = L.levels[stage - 1], tip = S.tips[t][stage - 1];
+      const b = Array(64).fill(null);
+      let hero = E.sq(D.at), moves = [];
+      const stars = new Set((D.stars || []).map(E.sq)), foes = new Set((D.foes || []).map(E.sq));
+      b[hero] = 'w' + t;
+      (D.trees || []).forEach((n) => { b[E.sq(n)] = 'wx'; });
+      foes.forEach((s) => { b[s] = 'bp'; });
+      board.unfinish(); board.set(b);
+      function draw() {
+        board.clear('sel', 'dot', 'cap');
+        for (let s = 0; s < 64; s++) board.deco(s, stars.has(s) ? '⭐' : b[s] === 'wx' ? '🌳' : '');
+        board.mark(hero, 'sel');
+        moves = E.pieceMoves(b, hero, -1);
+        moves.forEach((m) => board.mark(m.to, m.cap ? 'cap' : 'dot'));
+      }
+      handler = (s) => {
+        if (s === hero) { bubble.say(tip); return; }
+        if (!moves.some((m) => m.to === s)) { sfx.oops(); board.wiggle(hero); return; }
+        let got = false;
+        if (t !== 'n') between(hero, s).forEach((q) => { if (stars.delete(q)) got = true; });
+        else if (stars.delete(s)) got = true;
+        const captured = foes.delete(s);
+        b[s] = b[hero]; b[hero] = null; board.move(hero, s); hero = s;
+        if (b[s] === 'wp' && R(s) === 0) { b[s] = 'wq'; board.morph(s, 'wq'); bubble.say(S.queenUp); }
+        if (got) sfx.star(); else if (captured) sfx.cap(); else sfx.move();
+        draw();
+        if (!stars.size && !foes.size) { board.clear('sel', 'dot', 'cap'); return complete(S.earned); }
+        if (!moves.length) {
+          handler = () => {};
+          bubble.say(S.stuck);
+          setTimeout(() => { if (ok()) hunt(); }, 1800);
+        }
+      };
+      draw();
+      bubble.say(tip);
+    }
+
+    /* Step 4: no helper dots. Three stars are shown and only one can be reached in a single move. */
+    function quiz() {
+      const r = ++run, ok = () => my === gen && r === run, marks = [];
+      let q = 0, right = 0;
+      const paint = () => { status.textContent = marks.join('') + '⚪'.repeat(QUIZ_LEN - marks.length); };
+      function ask() {
+        if (!ok()) return;
+        if (q >= QUIZ_LEN) return end();
+        let b, hero, moves, wrongs, behind;
+        for (;;) {
+          b = Array(64).fill(null); behind = -1;
+          hero = t === 'p' ? E.idx(2 + rand(5), rand(8)) : rand(64);
+          b[hero] = 'w' + t;
+          if ('rbq'.includes(t) && q >= 3) { // later questions put a tree in the way
+            const near = E.pieceMoves(b, hero, -1).filter((m) => cheb(m.to, hero) === 1);
+            const tree = pick(near).to, rr = 2 * R(tree) - R(hero), cc = 2 * C(tree) - C(hero);
+            b[tree] = 'wx';
+            if (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) behind = E.idx(rr, cc);
+          }
+          moves = E.pieceMoves(b, hero, -1).map((m) => m.to);
+          wrongs = [];
+          for (let s = 0; s < 64; s++) if (s !== hero && !b[s] && !moves.includes(s) && cheb(s, hero) <= 2) wrongs.push(s);
+          if (moves.length && wrongs.length >= 2) break;
+        }
+        const good = pick(moves), opts = new Set([good]);
+        if (behind >= 0) opts.add(behind);
+        while (opts.size < 3) opts.add(pick(wrongs));
+        let first = true;
+        board.unfinish(); board.set(b); board.clear('sel', 'dot', 'cap');
+        for (let s = 0; s < 64; s++) board.deco(s, opts.has(s) ? '⭐' : b[s] === 'wx' ? '🌳' : '');
+        board.mark(hero, 'sel');
+        const question = q === 0 ? S.quizAsk(t) : S.quizNext;
+        bubble.say(question);
+        handler = (s) => {
+          if (s === hero) { bubble.say(S.quizAsk(t)); return; }
+          if (!opts.has(s)) return;
+          if (s !== good) {
+            first = false; opts.delete(s); board.deco(s, '❌');
+            sfx.oops(); board.wiggle(hero); bubble.say(S.quizNo);
+            return;
+          }
+          handler = () => {};
+          if (first) right++;
+          marks.push(first ? '✅' : '🔶'); paint();
+          moves.forEach((m) => board.mark(m, 'dot')); // show the whole pattern as feedback
+          board.deco(s, ''); board.move(hero, s);
+          sfx.star(); q++;
+          bubble.say(S.quizYes, true, () => setTimeout(ask, 900));
+        };
+      }
+      function end() {
+        if (right >= QUIZ_PASS) return complete(S.quizPass(t), '🏅');
+        bubble.say(S.quizRetry);
+        board.finish('💪', S.quizRetry, [Btn(S.again, quiz, 'soft'), Btn(S.practise, () => show(() => lesson(li, 0)))]);
+      }
+      paint();
+      ask();
+    }
+
+    restart();
+    const got = progress[t] || 0;
     return [
-      Top(S.Piece[L.t], () => show(learnMenu)),
+      Top(S.Piece[t], () => show(learnMenu)),
       h('main', { class: 'stage' },
         bubble.el,
         board.el,
+        stage === 4 ? status : null,
         h('div', { class: 'bar' },
-          h('span', { class: 'stars big-stars', dir: 'ltr', 'aria-label': (lv + 1) + ' / 3', text: '★'.repeat(lv) + '●' + '☆'.repeat(2 - lv) }),
-          Btn('🔄 ' + S.startOver, () => { setup(); sfx.tap(); }, 'soft'))),
+          h('div', { class: 'steps', dir: 'ltr' }, STAGE_ICONS.map((icon, i) =>
+            h('button', { class: 'step' + (got & (1 << i) ? ' done' : ''), type: 'button', 'aria-label': S.stepNames[i],
+              'aria-current': String(i === stage), onclick: () => show(() => lesson(li, i)), text: icon }))),
+          h('button', { class: 'icon', type: 'button', 'aria-label': S.startOver, onclick: () => { sfx.tap(); restart(); }, text: '🔄' }))),
     ];
   }
 

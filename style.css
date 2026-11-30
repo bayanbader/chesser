@@ -139,3 +139,12 @@ button:focus-visible { outline: 4px solid var(--coral); outline-offset: 2px; }
   .layer .piece { transition: none; }
   .sq.hint, .piece.wig span, .piece.pop span, .card { animation: none; }
 }
+
+/* lesson steps and quiz marks */
+.steps { display: flex; gap: 6px; flex: 1 1 auto; justify-content: center; }
+.step { width: 46px; height: 46px; flex: none; border-radius: 50%; background: var(--card); border: 3px solid var(--line); font-size: 1.2rem; display: grid; place-items: center; opacity: 0.55; }
+.step.done { opacity: 1; border-color: var(--leaf-deep); }
+.step[aria-current="true"] { opacity: 1; background: var(--sun); border-color: var(--sun-deep); transform: scale(1.12); }
+.quizmarks { text-align: center; font-size: 1.5rem; letter-spacing: 0.15em; min-height: 2rem; }
+:root[lang="ar"] .say, :root[lang="ar"] .card p, :root[lang="ar"] .choice strong, :root[lang="ar"] .choice small, :root[lang="ar"] .top h1, :root[lang="ar"] .pcard strong { line-height: 1.9; }
+.pcard .stars { white-space: nowrap; font-size: 1.05rem; letter-spacing: 0; }
