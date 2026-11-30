@@ -16,8 +16,8 @@
   --piece-w: #ffffff;
   --piece-b: #2a2f5e;
   --on-sun: #1e2752;
-  --display: 'Baloo 2', 'Comic Sans MS', 'Trebuchet MS', system-ui, sans-serif;
-  --body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: 'Baloo 2', 'Baloo Bhaijaan 2', 'Comic Sans MS', 'Trebuchet MS', system-ui, sans-serif;
+  --body: 'Nunito', 'Baloo Bhaijaan 2', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --sky: #121836; --card: #1f2850; --ink: #eef3ff; --muted: #aab4dc; --line: #36427c; --frame: #0b0f26; color-scheme: dark; }
@@ -47,12 +47,13 @@ button:focus-visible { outline: 4px solid var(--coral); outline-offset: 2px; }
 .top { display: flex; align-items: center; gap: 10px; }
 .top h1 { flex: 1; margin: 0; min-width: 0; text-align: center; font: 800 1.7rem/1.1 var(--display); text-wrap: balance; }
 .icon { width: 52px; height: 52px; flex: none; border-radius: 50%; background: var(--card); border: 3px solid var(--line); font-size: 1.4rem; display: grid; place-items: center; }
-.icon.ghost { visibility: hidden; }
+.icon.lang { font: 800 1.25rem/1 var(--display); }
+.note.warn { color: var(--ink); background: var(--card); border: 3px solid var(--orange); border-radius: 14px; padding: 10px 12px; }
 
 /* the owl's speech bubble */
-.bubble { display: flex; align-items: center; gap: 10px; text-align: left; width: 100%; }
+.bubble { display: flex; align-items: center; gap: 10px; text-align: start; width: 100%; }
 .owl { font-size: 2.6rem; line-height: 1; flex: none; }
-.say { flex: 1; min-width: 0; margin: 0; background: var(--card); border: 3px solid var(--line); border-radius: 20px 20px 20px 6px; padding: 10px 14px; font-size: 1.1rem; min-height: 3.6em; display: flex; align-items: center; }
+.say { flex: 1; min-width: 0; margin: 0; background: var(--card); border: 3px solid var(--line); border-radius: 20px; border-end-start-radius: 6px; padding: 10px 14px; font-size: 1.1rem; min-height: 3.6em; display: flex; align-items: center; }
 
 /* buttons */
 .btn { background: var(--sun); color: var(--on-sun); font: 800 1.15rem/1 var(--display); padding: 14px 18px; border-radius: 18px; box-shadow: 0 5px 0 var(--sun-deep); min-height: 52px; }
@@ -104,7 +105,7 @@ button:focus-visible { outline: 4px solid var(--coral); outline-offset: 2px; }
 .parade .piece:nth-child(odd) { transform: rotate(-6deg); }
 .parade .piece:nth-child(even) { transform: rotate(6deg) translateY(6px); }
 .menu { display: flex; flex-direction: column; gap: 16px; }
-.big { display: flex; align-items: center; gap: 16px; text-align: left; padding: 18px 20px; border-radius: 24px; color: var(--on-sun); }
+.big { display: flex; align-items: center; gap: 16px; text-align: start; padding: 18px 20px; border-radius: 24px; color: var(--on-sun); }
 .big.learn { background: var(--sun); box-shadow: 0 7px 0 var(--sun-deep); }
 .big.play { background: var(--leaf); box-shadow: 0 7px 0 var(--leaf-deep); }
 .big .emo { font-size: 3rem; line-height: 1; }
